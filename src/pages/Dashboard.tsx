@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
-  LineChart, Line, XAxis, YAxis, CartesianGrid,
+  XAxis, YAxis, CartesianGrid,
   BarChart, Bar, Legend,
 } from "recharts"
 import { useCategories, useTransactions } from "../store/useStore"
@@ -52,6 +52,19 @@ export default function Dashboard() {
     const map = new Map<string, number>()
     transactions.forEach((t) => {
       if (t.type === "expense") {
+        map.set(t.categoryId, (map.get(t.categoryId) || 0) + t.amount)
+      }
+    })
+    return Array.from(map.entries()).map(([id, value]) => ({
+      name: catMap.get(id) || id,
+      value,
+    }))
+  }, [transactions, catMap])
+
+  const pieDataIncome = useMemo(() => {
+    const map = new Map<string, number>()
+    transactions.forEach((t) => {
+      if (t.type === "income") {
         map.set(t.categoryId, (map.get(t.categoryId) || 0) + t.amount)
       }
     })
@@ -167,15 +180,17 @@ export default function Dashboard() {
           </div>
 
           <div className="bg-white dark:bg-gray-800 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
-            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Баланс по месяцам</h3>
-            <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={monthlyData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} />
+            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Доходы по категориям</h3>
+            <ResponsiveContainer width="100%" height={250}>
+              <PieChart>
+                <Pie data={pieDataIncome} dataKey="value" nameKey="name" cx="50%" cy="45%" outerRadius={70}>
+                  {pieDataIncome.map((_, i) => (
+                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                  ))}
+                </Pie>
                 <Tooltip formatter={(v) => `${Number(v).toLocaleString("ru-RU")} ₽`} />
-                <Line type="monotone" dataKey="balance" stroke="#3b82f6" strokeWidth={2} name="Баланс" />
-              </LineChart>
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+              </PieChart>
             </ResponsiveContainer>
           </div>
 
